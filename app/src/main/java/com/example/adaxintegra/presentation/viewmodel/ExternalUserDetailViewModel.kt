@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.adaxintegra.domain.common.Result
 import com.example.adaxintegra.domain.model.ExternalUserProfile
 import com.example.adaxintegra.domain.model.toForm
+import com.example.adaxintegra.domain.usecases.DeleteExternalUserUseCase
 import com.example.adaxintegra.domain.usecases.GetCountriesUseCase
 import com.example.adaxintegra.domain.usecases.GetExternalProfileUseCase
 import com.example.adaxintegra.domain.usecases.UpdateExternalProfileUseCase
@@ -28,6 +29,7 @@ class ExternalUserDetailViewModel @Inject constructor(
     private val getExternalProfileUseCase: GetExternalProfileUseCase,
     private val updateExternalProfileUseCase: UpdateExternalProfileUseCase,
     private val getCountriesUseCase: GetCountriesUseCase,
+    private val deleteExternalUserUseCase: DeleteExternalUserUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ExternalUserDetailUiState())
     val uiState: StateFlow<ExternalUserDetailUiState> = _uiState.asStateFlow()
@@ -184,6 +186,48 @@ class ExternalUserDetailViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun onDeleteTapped() {
+        _uiState.update { it.copy(isShowingDeleteConfirmation = true) }
+    }
+
+    fun dismissDeleteConfirmation() {
+        _uiState.update { it.copy(isShowingDeleteConfirmation = false) }
+    }
+
+    fun confirmDelete() {
+        val current = _uiState.value
+        val profile = current.profile ?: return
+        if (current.isDeleting) {
+            return
+        }
+
+        _uiState.update {
+            it.copy(isShowingDeleteConfirmation = false, isDeleting = true, errorMessage = null)
+        }
+
+        viewModelScope.launch {
+            deleteExternalUserUseCase(profile.userId).collect { result ->
+                when (result) {
+                    is Result.Loading -> Unit
+
+                    is Result.Success -> _uiState.update { it.copy(isDeleting = false, isDeleted = true) }
+
+                    is Result.Error -> _uiState.update {
+                        it.copy(isDeleting = false, errorMessage = deleteErrorMessage(result.exception))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun deleteErrorMessage(exception: Throwable): String = when ((exception as? HttpException)?.code()) {
+        401 -> "Tu sesión expiró. Vuelve a iniciar sesión."
+        403 -> "No tienes permiso para eliminar esta cuenta."
+        404 -> "La cuenta de la externa no está disponible."
+        null -> "No pudimos eliminar la cuenta. Revisa tu conexión e intenta de nuevo."
+        else -> "No pudimos eliminar la cuenta. Intenta de nuevo más tarde."
     }
 
     fun onToastShown() {

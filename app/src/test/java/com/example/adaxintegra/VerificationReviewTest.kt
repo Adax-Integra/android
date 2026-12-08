@@ -26,6 +26,8 @@ class VerificationReviewTest {
     ) : ExternalUserRepository {
         var sent: Triple<String, String, String?>? = null
 
+        override suspend fun deleteExternalUser(userId: String): Unit = throw UnsupportedOperationException()
+
         override suspend fun reviewVerification(userId: String, status: String, reason: String?): String {
             sent = Triple(userId, status, reason)
             error?.let { throw it }

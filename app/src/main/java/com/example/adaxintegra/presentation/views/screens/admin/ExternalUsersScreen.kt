@@ -33,6 +33,7 @@ import com.example.adaxintegra.presentation.views.designsystem.atoms.Text
 import com.example.adaxintegra.presentation.views.designsystem.molecules.CollaboratorCard
 import com.example.adaxintegra.presentation.views.designsystem.molecules.PageSwitcher
 import com.example.adaxintegra.presentation.views.designsystem.molecules.SearchBar
+import com.example.adaxintegra.presentation.views.designsystem.molecules.TopToast
 import com.example.adaxintegra.presentation.views.designsystem.organisms.CollaboratorFilterDialog
 import com.example.adaxintegra.presentation.views.designsystem.templates.ScreenTemplate
 import com.example.adaxintegra.ui.theme.IconGrey
@@ -55,6 +56,8 @@ private fun emptyText(searchQuery: String, hasStatusFilter: Boolean): String = w
 fun ExternalUsersScreen(
     onBack: () -> Unit = {},
     onExternalUserClick: (String) -> Unit = {},
+    showDeletedToast: Boolean = false,
+    onDeletedToastShown: () -> Unit = {},
     viewModel: ExternalUsersViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -69,137 +72,142 @@ fun ExternalUsersScreen(
         viewModel.loadExternalUsers()
     }
 
-    ScreenTemplate(
-        title = "Gestión de Externas",
-        onBack = onBack,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.small),
+    Box(modifier = Modifier.fillMaxSize()) {
+        ScreenTemplate(
+            title = "Gestión de Externas",
+            onBack = onBack,
         ) {
-            SearchBar(
-                query = uiState.searchQuery,
-                onQueryChange = viewModel::onSearchQueryChange,
-                placeholder = "Buscar por nombre o correo...",
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
+            ) {
+                SearchBar(
+                    query = uiState.searchQuery,
+                    onQueryChange = viewModel::onSearchQueryChange,
+                    placeholder = "Buscar por nombre o correo...",
+                )
 
-            // Active status filter, with the option to remove it
-            if (uiState.hasStatusFilter) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Filtro: ${uiState.statusFilter.label}",
-                        style = AppTextStyle.LabelMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = Purple,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = viewModel::clearStatusFilter) {
-                        Text(text = "Quitar", color = Purple, fontWeight = FontWeight.Bold)
+                // Active status filter, with the option to remove it
+                if (uiState.hasStatusFilter) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Filtro: ${uiState.statusFilter.label}",
+                            style = AppTextStyle.LabelMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = Purple,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = viewModel::clearStatusFilter) {
+                            Text(text = "Quitar", color = Purple, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
-            }
 
-            // Number of accounts found by the backend, not only the ones on this page
-            Text(
-                text = countText(uiState.total),
-                style = AppTextStyle.LabelMedium,
-            )
+                // Number of accounts found by the backend, not only the ones on this page
+                Text(
+                    text = countText(uiState.total),
+                    style = AppTextStyle.LabelMedium,
+                )
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                when {
-                    uiState.isLoading -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularProgressIndicator(color = Purple)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                ) {
+                    when {
+                        uiState.isLoading -> {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(color = Purple)
+                            }
                         }
-                    }
 
-                    // The list could not be loaded
-                    uiState.error != null -> {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(
-                                spacing.medium,
-                                Alignment.CenterVertically,
-                            ),
-                        ) {
-                            Text(
-                                text = uiState.error ?: "",
-                                style = AppTextStyle.BodyMedium,
-                                textAlign = TextAlign.Center,
-                            )
-                            AppButton(text = "Reintentar", onClick = viewModel::loadExternalUsers)
+                        // The list could not be loaded
+                        uiState.error != null -> {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(
+                                    spacing.medium,
+                                    Alignment.CenterVertically,
+                                ),
+                            ) {
+                                Text(
+                                    text = uiState.error ?: "",
+                                    style = AppTextStyle.BodyMedium,
+                                    textAlign = TextAlign.Center,
+                                )
+                                AppButton(text = "Reintentar", onClick = viewModel::loadExternalUsers)
+                            }
                         }
-                    }
 
-                    uiState.users.isEmpty() -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = emptyText(uiState.searchQuery, uiState.hasStatusFilter),
-                                style = AppTextStyle.BodyMedium,
-                                color = IconGrey,
-                            )
-                        }
-                    }
-
-                    else -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(spacing.small),
-                            contentPadding = PaddingValues(
-                                bottom = if (showPagination) 76.dp else spacing.medium,
-                            ),
-                        ) {
-                            // Same card as the collaborators list (initials, name, email and status)
-                            items(uiState.users) { user ->
-                                CollaboratorCard(
-                                    name = user.name,
-                                    lastName = user.lastName,
-                                    email = user.email,
-                                    isActive = user.isActive,
-                                    onClick = {
-                                        if (user.isActive) {
-                                            onExternalUserClick(user.userId)
-                                        }
-                                    },
-                                    showChevron = user.isActive,
+                        uiState.users.isEmpty() -> {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = emptyText(uiState.searchQuery, uiState.hasStatusFilter),
+                                    style = AppTextStyle.BodyMedium,
+                                    color = IconGrey,
                                 )
                             }
                         }
-                    }
-                }
 
-                if (showPagination) {
-                    val totalPages = if ((uiState.limit > 0) && (uiState.total > 0)) {
-                        (uiState.total + uiState.limit - 1) / uiState.limit
-                    } else {
-                        1
+                        else -> {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(spacing.small),
+                                contentPadding = PaddingValues(
+                                    bottom = if (showPagination) 76.dp else spacing.medium,
+                                ),
+                            ) {
+                                // Same card as the collaborators list (initials, name, email and status)
+                                items(uiState.users) { user ->
+                                    CollaboratorCard(
+                                        name = user.name,
+                                        lastName = user.lastName,
+                                        email = user.email,
+                                        isActive = user.isActive,
+                                        // Deactivated accounts open too, so they can be deleted
+                                        onClick = { onExternalUserClick(user.userId) },
+                                    )
+                                }
+                            }
+                        }
                     }
 
-                    PageSwitcher(
-                        page = uiState.page,
-                        totalPages = totalPages,
-                        canGoBack = uiState.canGoBack,
-                        canGoNext = uiState.canGoNext,
-                        onPreviousPage = viewModel::previousPage,
-                        onNextPage = viewModel::nextPage,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
+                    if (showPagination) {
+                        val totalPages = if ((uiState.limit > 0) && (uiState.total > 0)) {
+                            (uiState.total + uiState.limit - 1) / uiState.limit
+                        } else {
+                            1
+                        }
+
+                        PageSwitcher(
+                            page = uiState.page,
+                            totalPages = totalPages,
+                            canGoBack = uiState.canGoBack,
+                            canGoNext = uiState.canGoNext,
+                            onPreviousPage = viewModel::previousPage,
+                            onNextPage = viewModel::nextPage,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
                 }
             }
         }
+
+        TopToast(
+            message = "Cuenta eliminada",
+            isVisible = showDeletedToast,
+            onDismiss = onDeletedToastShown,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
     }
 
     if (showFilterDialog) {

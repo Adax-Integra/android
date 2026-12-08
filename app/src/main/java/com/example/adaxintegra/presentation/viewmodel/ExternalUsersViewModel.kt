@@ -64,6 +64,12 @@ class ExternalUsersViewModel @Inject constructor(
                         )
                     }
                 }
+
+                // The page can be left empty after deleting its only account
+                val state = _uiState.value
+                if (result is Result.Success && state.users.isEmpty() && state.page > 1) {
+                    previousPage()
+                }
             }
         }
     }

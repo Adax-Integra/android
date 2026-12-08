@@ -5,7 +5,9 @@ import com.example.adaxintegra.data.remote.dto.ExternalUserListResponseDto
 import com.example.adaxintegra.data.remote.dto.ReviewVerificationRequestDto
 import com.example.adaxintegra.data.remote.dto.UpdateExternalProfileRequestDto
 import com.example.adaxintegra.data.remote.dto.VerificationReviewResponseDto
+import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.PATCH
@@ -38,6 +40,13 @@ interface ExternalUserApi {
         @Path("userId") userId: String,
         @Body request: UpdateExternalProfileRequestDto,
     ): ExternalProfileResponseDto
+
+    // Deletes an external account and all of her data (admin or internal token)
+    @DELETE("api/internal-users/external-users/{userId}")
+    suspend fun deleteExternalUser(
+        @Header("Authorization") authorization: String,
+        @Path("userId") userId: String,
+    ): Response<Unit>
 
     // B-02: approve (VERIFICADO) or reject (NO_VERIFICADO) an account under review
     @PATCH("api/internal-users/external-users/{userId}/verification")
