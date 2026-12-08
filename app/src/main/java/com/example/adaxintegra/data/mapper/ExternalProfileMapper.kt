@@ -22,6 +22,8 @@ fun ExternalProfileDataDto.toDomain(): ExternalUserProfile {
         country = address?.country,
         state = address?.state,
         municipality = address?.municipality,
+        // The update response may not send it, and only active accounts can be edited
+        isActive = isActive ?: true,
     )
 }
 

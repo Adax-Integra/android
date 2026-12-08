@@ -11,6 +11,7 @@ data class ExternalUserProfile(
     val country: String?,
     val state: String?,
     val municipality: String?,
+    val isActive: Boolean = true,
 )
 
 data class ExternalUserProfileUpdate(
