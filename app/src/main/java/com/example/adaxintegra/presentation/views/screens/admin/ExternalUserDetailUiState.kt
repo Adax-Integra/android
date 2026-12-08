@@ -30,6 +30,10 @@ data class ExternalUserDetailUiState(
     // Only for the first load, the detail can not be shown without the profile
     val loadError: String? = null,
     val isSaving: Boolean = false,
+    val isShowingDeleteConfirmation: Boolean = false,
+    val isDeleting: Boolean = false,
+    // The account no longer exists, the screen has to close
+    val isDeleted: Boolean = false,
     val isEditing: Boolean = false,
     val isShowingConfirmation: Boolean = false,
     val isShowingSuccessToast: Boolean = false,

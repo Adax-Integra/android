@@ -9,6 +9,7 @@ import com.example.adaxintegra.domain.model.ExternalUserProfile
 import com.example.adaxintegra.domain.model.ExternalUserProfileUpdate
 import com.example.adaxintegra.domain.repository.AuthRepository
 import com.example.adaxintegra.domain.repository.ExternalUserRepository
+import retrofit2.HttpException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -62,6 +63,16 @@ class ExternalUserRepositoryImpl @Inject constructor(
         )
         val data = response.data ?: throw IllegalStateException("Empty response from server")
         return data.toDomain()
+    }
+
+    override suspend fun deleteExternalUser(userId: String) {
+        val response = api.deleteExternalUser(
+            authorization = authorizationHeader(),
+            userId = userId,
+        )
+        if (!response.isSuccessful) {
+            throw HttpException(response)
+        }
     }
 
     override suspend fun reviewVerification(
