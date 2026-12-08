@@ -27,7 +27,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-    private const val BASE_URL = "http://localhost:3001/"
+    private const val BASE_URL = "https://dev-api.adaxdigitales.com"
 
     // Server testing: use "https://dev-api.adaxdigitales.com", enable networkSecurityConfig
     // Local testing: use "http://localhost:3001/", enable networkSecurityConfig
@@ -62,7 +62,8 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideCollaboratorApi(retrofit: Retrofit): CollaboratorApi = retrofit.create(CollaboratorApi::class.java)
+    fun provideCollaboratorApi(retrofit: Retrofit): CollaboratorApi =
+        retrofit.create(CollaboratorApi::class.java)
 
     @Provides
     @Singleton
@@ -70,11 +71,13 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideExpedientApi(retrofit: Retrofit): ExpedientApi = retrofit.create(ExpedientApi::class.java)
+    fun provideExpedientApi(retrofit: Retrofit): ExpedientApi =
+        retrofit.create(ExpedientApi::class.java)
 
     @Provides
     @Singleton
-    fun provideActivityLogApi(retrofit: Retrofit): ActivityLogApi = retrofit.create(ActivityLogApi::class.java)
+    fun provideActivityLogApi(retrofit: Retrofit): ActivityLogApi =
+        retrofit.create(ActivityLogApi::class.java)
 
     @Provides
     @Singleton
@@ -82,7 +85,8 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun providePrivacyPolicyApi(retrofit: Retrofit): PrivacyPolicyApi = retrofit.create(PrivacyPolicyApi::class.java)
+    fun providePrivacyPolicyApi(retrofit: Retrofit): PrivacyPolicyApi =
+        retrofit.create(PrivacyPolicyApi::class.java)
 
     @Provides
     @Singleton
@@ -98,5 +102,6 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideViolenceApi(retrofit: Retrofit): ViolenceApi = retrofit.create(ViolenceApi::class.java)
+    fun provideViolenceApi(retrofit: Retrofit): ViolenceApi =
+        retrofit.create(ViolenceApi::class.java)
 }
