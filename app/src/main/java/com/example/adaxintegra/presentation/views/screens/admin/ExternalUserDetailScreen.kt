@@ -35,6 +35,7 @@ import com.example.adaxintegra.domain.model.ExternalUserProfile
 import com.example.adaxintegra.domain.model.toForm
 import com.example.adaxintegra.presentation.viewmodel.ExternalUserDetailViewModel
 import com.example.adaxintegra.presentation.views.designsystem.atoms.AppButton
+import com.example.adaxintegra.presentation.views.designsystem.atoms.AppIcons
 import com.example.adaxintegra.presentation.views.designsystem.atoms.AppTextStyle
 import com.example.adaxintegra.presentation.views.designsystem.atoms.ButtonVariant
 import com.example.adaxintegra.presentation.views.designsystem.atoms.SectionTitle
@@ -52,9 +53,12 @@ import com.example.adaxintegra.presentation.views.designsystem.molecules.Searcha
 import com.example.adaxintegra.presentation.views.designsystem.molecules.TopToast
 import com.example.adaxintegra.presentation.views.designsystem.organisms.ChangesSummarySheet
 import com.example.adaxintegra.presentation.views.designsystem.organisms.ExternalProfileHeaderCard
+import com.example.adaxintegra.presentation.views.designsystem.organisms.MenuOptionCard
 import com.example.adaxintegra.presentation.views.designsystem.organisms.ProfileSectionCard
 import com.example.adaxintegra.presentation.views.designsystem.templates.ScreenTemplate
 import com.example.adaxintegra.ui.theme.AdaxIntegraTheme
+import com.example.adaxintegra.ui.theme.LightOrange
+import com.example.adaxintegra.ui.theme.Orange
 import com.example.adaxintegra.ui.theme.Purple
 
 // G-07: the admin reviews the data of an external user and edits the email,
@@ -68,6 +72,7 @@ fun ExternalUserDetailScreen(
     canEdit: Boolean = true,
     decidedStatus: String? = null,
     onReviewClick: () -> Unit = {},
+    onDeleted: () -> Unit = {},
     viewModel: ExternalUserDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -86,12 +91,25 @@ fun ExternalUserDetailScreen(
         viewModel.cancelEditing()
     }
 
+    LaunchedEffect(uiState.isDeleted) {
+        if (uiState.isDeleted) {
+            onDeleted()
+        }
+    }
+
+    // Leaving while the account is being deleted would hide the result
+    BackHandler(enabled = uiState.isDeleting) {}
+
     Box(modifier = Modifier.fillMaxSize()) {
         ScreenTemplate(
             title = if (uiState.isEditing) "Editar datos" else "Datos de la externa",
             subtitle = if (uiState.isEditing) "${uiState.displayName} - Externa" else "Gestión de usuarios",
             onBack = {
-                if (uiState.isEditing) viewModel.cancelEditing() else onBack()
+                when {
+                    uiState.isDeleting -> Unit
+                    uiState.isEditing -> viewModel.cancelEditing()
+                    else -> onBack()
+                }
             },
             isLoading = uiState.profile == null && uiState.loadError == null,
             modifier = Modifier.padding(horizontal = Spacing().medium),
@@ -112,12 +130,13 @@ fun ExternalUserDetailScreen(
                     canEdit = canEdit,
                     onReviewClick = onReviewClick,
                     onEditClick = viewModel::startEditing,
+                    onDeleteClick = viewModel::onDeleteTapped,
                 )
             }
         }
 
         // The backdrop absorbs the taps so nothing can be changed while saving
-        if (uiState.isSaving) {
+        if (uiState.isSaving || uiState.isDeleting) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -149,6 +168,38 @@ fun ExternalUserDetailScreen(
             noticeText = uiState.noticeText,
             onConfirm = viewModel::confirm,
             onDismiss = viewModel::dismissConfirmation,
+        )
+    }
+
+    if (uiState.isShowingDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissDeleteConfirmation,
+            title = {
+                Text(
+                    text = "Eliminar cuenta",
+                    style = AppTextStyle.TitleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing().small)) {
+                    Text(text = uiState.displayName, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "Se eliminarán la cuenta, el expediente, los casos y los documentos. " +
+                            "Esta acción no se puede deshacer.",
+                    )
+                }
+            },
+            confirmButton = {
+                AppButton(text = "Eliminar", onClick = viewModel::confirmDelete)
+            },
+            dismissButton = {
+                AppButton(
+                    text = "Cancelar",
+                    onClick = viewModel::dismissDeleteConfirmation,
+                    variant = ButtonVariant.Outlined,
+                )
+            },
         )
     }
 
@@ -184,10 +235,13 @@ private fun ProfileDetailContent(
     canEdit: Boolean,
     onReviewClick: () -> Unit,
     onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
 ) {
     val spacing = Spacing()
     val saved = uiState.saved
     val status = VerificationStatus.from(uiState.profile?.verificationStatus)
+    // A deactivated account can only be deleted
+    val isActive = uiState.profile?.isActive == true
 
     Column(
         modifier = Modifier
@@ -218,7 +272,7 @@ private fun ProfileDetailContent(
         }
 
         // B-02: only an account under review can be approved or rejected
-        if (status == VerificationStatus.IN_REVIEW) {
+        if (isActive && status == VerificationStatus.IN_REVIEW) {
             AppButton(
                 text = "Revisar verificación",
                 onClick = onReviewClick,
@@ -227,13 +281,24 @@ private fun ProfileDetailContent(
         }
 
         // Only the admin can edit, the backend answers 403 to the internal staff
-        if (canEdit) {
+        if (canEdit && isActive) {
             AppButton(
                 text = "Editar datos",
                 onClick = onEditClick,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+
+        // Admin and internal staff attend the deletion requests from here
+        MenuOptionCard(
+            icon = AppIcons.Delete,
+            title = "Eliminar cuenta",
+            subtitle = "Se borran sus datos, expediente y casos",
+            onClick = onDeleteClick,
+            containerColor = LightOrange,
+            contentColor = Orange,
+            subtitleColor = Orange,
+        )
     }
 }
 
@@ -393,6 +458,7 @@ private fun ProfileDetailContentPreview() {
             canEdit = true,
             onReviewClick = {},
             onEditClick = {},
+            onDeleteClick = {},
         )
     }
 }

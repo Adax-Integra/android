@@ -11,6 +11,9 @@ interface ExternalUserRepository {
     suspend fun getExternalProfile(userId: String): ExternalUserProfile
     suspend fun updateExternalProfile(userId: String, update: ExternalUserProfileUpdate): ExternalUserProfile
 
+    // Permanent, removes the account and all of her data
+    suspend fun deleteExternalUser(userId: String)
+
     // B-02: returns the verification status the backend saved
     suspend fun reviewVerification(userId: String, status: String, reason: String?): String
 }

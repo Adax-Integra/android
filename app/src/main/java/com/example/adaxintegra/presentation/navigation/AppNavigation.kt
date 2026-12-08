@@ -84,6 +84,7 @@ import java.net.URLEncoder
 
 // B-02: key that the review screen uses to send the new status back to the detail
 private const val VERIFICATION_RESULT_KEY = "verificationResult"
+private const val ACCOUNT_DELETED_KEY = "accountDeleted"
 
 // general navigation routes, provides screens
 @Suppress("ktlint:standard:function-naming")
@@ -238,7 +239,6 @@ fun AppNavigation(
                         // G-16 / B-02: the admin opens the external accounts from the admin
                         // section and the internal staff from the records menu
                         currentRoute == "externalUsers" ||
-                            currentRoute == "deleteAccounts" ||
                             currentRoute.startsWith("externalUserDetail") ||
                             currentRoute.startsWith("verificationReview") -> {
                             if (isAdmin) "admin" else "records"
@@ -533,12 +533,6 @@ fun AppNavigation(
                         },
                         onMyCasesCLick = {
                             navController.navigate("myCases") {
-                                launchSingleTop = true
-                            }
-                        },
-
-                        onDeleteAccountsClick = {
-                            navController.navigate("deleteAccounts") {
                                 launchSingleTop = true
                             }
                         },
@@ -1034,11 +1028,6 @@ fun AppNavigation(
                                 launchSingleTop = true
                             }
                         },
-                        onDeleteAccountsClick = {
-                            navController.navigate("deleteAccounts") {
-                                launchSingleTop = true
-                            }
-                        },
                         // V-06: opens the activity log
                         onAuditLogClick = {
                             navController.navigate("activityLog") {
@@ -1053,28 +1042,23 @@ fun AppNavigation(
 
             // G-16: admin consults the list of external accounts.
             // B-02: the internal staff opens it too, to review the verifications
-            composable("externalUsers") {
+            composable("externalUsers") { entry ->
                 if (hasValidSession && canViewAllCases) {
+                    // Set by the detail after it deletes an account
+                    val accountDeleted by entry.savedStateHandle
+                        .getStateFlow(ACCOUNT_DELETED_KEY, false)
+                        .collectAsStateWithLifecycle()
+
                     ExternalUsersScreen(
+                        showDeletedToast = accountDeleted,
+                        onDeletedToastShown = {
+                            entry.savedStateHandle[ACCOUNT_DELETED_KEY] = false
+                        },
                         onExternalUserClick = { userId ->
                             navController.navigate("externalUserDetail/$userId") {
                                 launchSingleTop = true
                             }
                         },
-                        onBack = {
-                            navController.popBackStack()
-                        },
-                    )
-                } else {
-                    Text("No tienes permiso para acceder a esta pantalla.")
-                }
-            }
-
-            // Accounts whose deletion was requested by email
-            composable("deleteAccounts") {
-                if (hasValidSession && canViewAllCases) {
-                    ExternalUsersScreen(
-                        deleteMode = true,
                         onBack = {
                             navController.popBackStack()
                         },
@@ -1100,6 +1084,12 @@ fun AppNavigation(
                             onBack = { navController.popBackStack() },
                             canEdit = isAdmin,
                             decidedStatus = decidedStatus,
+                            onDeleted = {
+                                navController.previousBackStackEntry
+                                    ?.savedStateHandle
+                                    ?.set(ACCOUNT_DELETED_KEY, true)
+                                navController.popBackStack()
+                            },
                             onReviewClick = {
                                 navController.navigate("verificationReview/$userId") {
                                     launchSingleTop = true

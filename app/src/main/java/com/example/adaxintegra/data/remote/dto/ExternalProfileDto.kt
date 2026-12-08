@@ -10,6 +10,7 @@ data class ExternalProfileResponseDto(
 data class ExternalProfileDataDto(
     @SerializedName("user_id") val userId: String?,
     @SerializedName("verification_status") val verificationStatus: String?,
+    @SerializedName("is_active") val isActive: Boolean?,
     val profile: ExternalProfileInfoDto?,
     val address: ExternalProfileAddressDto?,
 )

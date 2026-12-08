@@ -14,9 +14,6 @@ data class ExternalUsersUiState(
     val total: Int = 0,
     val isLoading: Boolean = false,
     val error: String? = null,
-    // Account waiting for the deletion confirmation
-    val userToDelete: ExternalUserSummary? = null,
-    val deleteError: String? = null,
 ) {
     val hasStatusFilter: Boolean
         get() = statusFilter != CollaboratorStatusFilter.ALL
