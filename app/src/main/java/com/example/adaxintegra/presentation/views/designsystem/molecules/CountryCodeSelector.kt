@@ -42,13 +42,15 @@ fun CountryCodeSelector(
     selectedCode: String,
     onCodeSelected: (String) -> Unit,
     options: List<CountryCodeOption> = CountryCodeOptions,
+    errorMessage: String? = null,
+    enabled: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
     Box {
         Row(
             modifier = Modifier
-                .clickable { expanded = true }
+                .clickable(enabled = enabled) { expanded = true }
                 .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -62,7 +64,7 @@ fun CountryCodeSelector(
         }
 
         DropdownMenu(
-            expanded = expanded,
+            expanded = expanded && enabled,
             onDismissRequest = { expanded = false },
         ) {
             options.forEach { option ->
