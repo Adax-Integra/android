@@ -238,6 +238,7 @@ fun AppNavigation(
                         // G-16 / B-02: the admin opens the external accounts from the admin
                         // section and the internal staff from the records menu
                         currentRoute == "externalUsers" ||
+                            currentRoute == "deleteAccounts" ||
                             currentRoute.startsWith("externalUserDetail") ||
                             currentRoute.startsWith("verificationReview") -> {
                             if (isAdmin) "admin" else "records"
@@ -532,6 +533,12 @@ fun AppNavigation(
                         },
                         onMyCasesCLick = {
                             navController.navigate("myCases") {
+                                launchSingleTop = true
+                            }
+                        },
+
+                        onDeleteAccountsClick = {
+                            navController.navigate("deleteAccounts") {
                                 launchSingleTop = true
                             }
                         },
@@ -1027,6 +1034,11 @@ fun AppNavigation(
                                 launchSingleTop = true
                             }
                         },
+                        onDeleteAccountsClick = {
+                            navController.navigate("deleteAccounts") {
+                                launchSingleTop = true
+                            }
+                        },
                         // V-06: opens the activity log
                         onAuditLogClick = {
                             navController.navigate("activityLog") {
@@ -1049,6 +1061,20 @@ fun AppNavigation(
                                 launchSingleTop = true
                             }
                         },
+                        onBack = {
+                            navController.popBackStack()
+                        },
+                    )
+                } else {
+                    Text("No tienes permiso para acceder a esta pantalla.")
+                }
+            }
+
+            // Accounts whose deletion was requested by email
+            composable("deleteAccounts") {
+                if (hasValidSession && canViewAllCases) {
+                    ExternalUsersScreen(
+                        deleteMode = true,
                         onBack = {
                             navController.popBackStack()
                         },

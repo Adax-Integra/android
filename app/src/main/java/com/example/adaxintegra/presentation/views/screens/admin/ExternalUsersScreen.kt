@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,9 +29,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.adaxintegra.domain.model.ExternalUserSummary
 import com.example.adaxintegra.presentation.viewmodel.ExternalUsersViewModel
 import com.example.adaxintegra.presentation.views.designsystem.atoms.AppButton
+import com.example.adaxintegra.presentation.views.designsystem.atoms.AppTextField
 import com.example.adaxintegra.presentation.views.designsystem.atoms.AppTextStyle
+import com.example.adaxintegra.presentation.views.designsystem.atoms.ButtonVariant
 import com.example.adaxintegra.presentation.views.designsystem.atoms.Spacing
 import com.example.adaxintegra.presentation.views.designsystem.atoms.Text
 import com.example.adaxintegra.presentation.views.designsystem.molecules.CollaboratorCard
@@ -56,6 +63,8 @@ fun ExternalUsersScreen(
     onBack: () -> Unit = {},
     onExternalUserClick: (String) -> Unit = {},
     viewModel: ExternalUsersViewModel = hiltViewModel(),
+    // Same list, but each account can be deleted instead of opened
+    deleteMode: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val spacing = Spacing()
@@ -70,7 +79,7 @@ fun ExternalUsersScreen(
     }
 
     ScreenTemplate(
-        title = "Gestión de Externas",
+        title = if (deleteMode) "Eliminar cuentas" else "Gestión de Externas",
         onBack = onBack,
     ) {
         Column(
@@ -164,6 +173,25 @@ fun ExternalUsersScreen(
                         ) {
                             // Same card as the collaborators list (initials, name, email and status)
                             items(uiState.users) { user ->
+                                if (deleteMode) {
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        CollaboratorCard(
+                                            name = user.name,
+                                            lastName = user.lastName,
+                                            email = user.email,
+                                            isActive = user.isActive,
+                                            showChevron = false,
+                                        )
+                                        TextButton(onClick = { viewModel.requestDelete(user) }) {
+                                            Text(
+                                                text = "Eliminar cuenta",
+                                                color = MaterialTheme.colorScheme.error,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
+                                    }
+                                    return@items
+                                }
                                 CollaboratorCard(
                                     name = user.name,
                                     lastName = user.lastName,
@@ -202,6 +230,15 @@ fun ExternalUsersScreen(
         }
     }
 
+    uiState.userToDelete?.let { user ->
+        DeleteAccountDialog(
+            user = user,
+            error = uiState.deleteError,
+            onConfirm = viewModel::confirmDelete,
+            onDismiss = viewModel::dismissDelete,
+        )
+    }
+
     if (showFilterDialog) {
         CollaboratorFilterDialog(
             initialFilter = uiState.statusFilter,
@@ -212,4 +249,62 @@ fun ExternalUsersScreen(
             onDismiss = { showFilterDialog = false },
         )
     }
+}
+
+private const val DELETE_CONFIRMATION_WORD = "ELIMINAR"
+
+// The word must be typed, so a permanent deletion cannot happen with an accidental tap
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun DeleteAccountDialog(
+    user: ExternalUserSummary,
+    error: String?,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val spacing = Spacing()
+    var typedWord by rememberSaveable(user.userId) { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "¿Eliminar cuenta permanentemente?",
+                style = AppTextStyle.TitleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
+            ) {
+                Text(text = "${user.name} ${user.lastName}".trim(), fontWeight = FontWeight.Bold)
+                Text(text = user.email ?: "Sin correo registrado")
+                Text(
+                    "Esta acción es permanente y no se puede deshacer. Se eliminarán la cuenta, " +
+                        "sus datos personales, documentos y casos.",
+                )
+                Text("Escribe $DELETE_CONFIRMATION_WORD para confirmar.")
+                AppTextField(
+                    value = typedWord,
+                    onValueChange = { typedWord = it },
+                    placeholder = DELETE_CONFIRMATION_WORD,
+                )
+                error?.let {
+                    Text(text = it, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            AppButton(
+                text = "Eliminar",
+                onClick = onConfirm,
+                enabled = typedWord.trim() == DELETE_CONFIRMATION_WORD,
+            )
+        },
+        dismissButton = {
+            AppButton(text = "Cancelar", onClick = onDismiss, variant = ButtonVariant.Outlined)
+        },
+    )
 }

@@ -26,6 +26,7 @@ fun RecordsMenuScreen(
     onReportsClick: () -> Unit = {},
     onMyCasesCLick: () -> Unit = {},
     onExternalUsersClick: (() -> Unit)? = null,
+    onDeleteAccountsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -82,6 +83,13 @@ fun RecordsMenuScreen(
             subtitle = "Genera reportes sobre casos",
             onClick = onReportsClick,
             icon = AppIcons.Reports,
+        )
+
+        MenuOptionCard(
+            title = "Eliminar cuentas",
+            subtitle = "Atiende las solicitudes de eliminación recibidas por correo",
+            icon = AppIcons.Delete,
+            onClick = onDeleteAccountsClick,
         )
 
         // B-02: The staff reviews the verifications from the list

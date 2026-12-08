@@ -3,6 +3,7 @@ package com.example.adaxintegra.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.adaxintegra.domain.common.Result
+import com.example.adaxintegra.domain.model.ExternalUserSummary
 import com.example.adaxintegra.domain.usecases.GetExternalUsersUseCase
 import com.example.adaxintegra.presentation.model.CollaboratorStatusFilter
 import com.example.adaxintegra.presentation.views.screens.admin.ExternalUsersUiState
@@ -97,6 +98,20 @@ class ExternalUsersViewModel @Inject constructor(
             _uiState.update { it.copy(page = it.page - 1) }
             loadExternalUsers()
         }
+    }
+
+    fun requestDelete(user: ExternalUserSummary) {
+        _uiState.update { it.copy(userToDelete = user, deleteError = null) }
+    }
+
+    fun dismissDelete() {
+        _uiState.update { it.copy(userToDelete = null, deleteError = null) }
+    }
+
+    // TODO: call the delete endpoint when the backend has it, then reload the list.
+    // Until then it must not look like the account was deleted
+    fun confirmDelete() {
+        _uiState.update { it.copy(deleteError = "La eliminación de cuentas aún no está disponible.") }
     }
 
     // The backend shows only active accounts when no status is sent, so "all" is always sent

@@ -25,6 +25,7 @@ fun AdminScreen(
     modifier: Modifier = Modifier,
     onAuditLogClick: () -> Unit = {},
     onManageExternalUsersClick: () -> Unit = {},
+    onDeleteAccountsClick: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -57,6 +58,13 @@ fun AdminScreen(
             subtitle = "Consulta las cuentas de las usuarias externas registradas.",
             icon = AppIcons.Profile,
             onClick = onManageExternalUsersClick,
+        )
+
+        MenuOptionCard(
+            title = "Eliminar cuentas",
+            subtitle = "Atiende las solicitudes de eliminación recibidas por correo",
+            icon = AppIcons.Delete,
+            onClick = onDeleteAccountsClick,
         )
 
         MenuOptionCard(
