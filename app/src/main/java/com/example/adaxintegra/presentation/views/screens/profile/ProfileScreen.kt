@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,8 @@ import com.example.adaxintegra.presentation.views.designsystem.organisms.Profile
 import com.example.adaxintegra.ui.theme.LightOrange
 import com.example.adaxintegra.ui.theme.Orange
 
+private const val DELETE_ACCOUNT_URL = "https://adaxdigitales.com/adax-integra/delete-data"
+
 @Suppress("ktlint:standard:function-naming")
 // profile screen, reached through bottom nav bar option
 @Composable
@@ -56,6 +59,7 @@ fun ProfileScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val profile = uiState.profile
+    val uriHandler = LocalUriHandler.current
 
     var showLogoutConfirmation by rememberSaveable {
         mutableStateOf(false)
@@ -182,6 +186,21 @@ fun ProfileScreen(
                                 )
 
                                 Spacer(modifier = Modifier.height(8.dp))
+
+                                // Play Store requires a way to request the deletion of the account and its data
+                                if (isExternal) {
+                                    MenuOptionCard(
+                                        icon = AppIcons.Delete,
+                                        title = "Eliminar cuenta",
+                                        subtitle = "Solicita la eliminación de tu cuenta y toda su información",
+                                        onClick = { uriHandler.openUri(DELETE_ACCOUNT_URL) },
+                                        containerColor = LightOrange,
+                                        contentColor = Orange,
+                                        subtitleColor = Orange,
+                                    )
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                }
 
                                 // the background must be solid, a transparent one shows the card shadow
                                 MenuOptionCard(
